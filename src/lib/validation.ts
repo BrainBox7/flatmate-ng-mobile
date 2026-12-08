@@ -1,4 +1,3 @@
-
 export function emailProblem(email: string): string | null {
   const value = email.trim();
   if (!value) return 'Enter your email.';
@@ -29,3 +28,4 @@ export function toNumber(text: string): number {
 export function naira(amount: number): string {
   return '₦' + amount.toLocaleString('en-NG');
 }
+

@@ -1,7 +1,3 @@
-// src/components/StepHeader.tsx
-// Top of each setup screen: a Back link, "Step 2 of 5", a progress bar, title and subtitle.
-// The setup flow is: Mode (1) > Preferences (2) > Lifestyle (3) > Photos & bio (4).
-
 import { useCanGoBack, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

@@ -1,5 +1,6 @@
 import type {
-  Interest,
+  AppNotification,
+  InterestLists,
   InterestStatus,
   Lifestyle,
   LoginResult,
@@ -66,6 +67,8 @@ export async function saveLifestyle(answers: Lifestyle) {
   await request('/profiles/me/lifestyle', { method: 'PATCH', body: JSON.stringify(answers) }); // GUESS
 }
 
+// TODO(you): photos usually upload as multipart form data, not JSON. Ask the backend
+// team how, then change this. For now it only sends the bio and the photo count.
 export async function saveProfile(input: { photos: string[]; bio: string }) {
   if (USE_MOCK_SERVER) return mock.mockSaveProfile(input);
   await request('/profiles/me', {
@@ -91,12 +94,50 @@ export async function showInterest(id: string): Promise<InterestStatus> {
   return result.mutual ? 'mutual' : 'waiting';
 }
 
-export async function getInterests(): Promise<Interest[]> {
+export async function getInterests(): Promise<InterestLists> {
   if (USE_MOCK_SERVER) return mock.mockGetInterests();
-  return request<Interest[]>('/interests'); // GUESS
+  return request<InterestLists>('/interests'); // GUESS: "mine" and "inbound" may be two endpoints
+}
+
+export async function cancelInterest(id: string) {
+  if (USE_MOCK_SERVER) return mock.mockCancelInterest(id);
+  await request(`/matches/${id}/interest`, { method: 'DELETE' }); // GUESS
 }
 
 export async function getInterestStatus(id: string): Promise<InterestStatus | null> {
   if (USE_MOCK_SERVER) return mock.mockGetInterestStatus(id);
-  return null; 
+  return null; // TODO(you): the real API may include this on GET /matches/:id
+}
+
+// ---- safety (GUESS) -------------------------------------------------------------------
+export async function blockUser(id: string) {
+  if (USE_MOCK_SERVER) return mock.mockBlockUser(id);
+  await post(`/users/${id}/block`, {}); // GUESS
+}
+
+export async function reportUser(id: string, reason: string) {
+  if (USE_MOCK_SERVER) return mock.mockReportUser(id, reason);
+  await post(`/users/${id}/report`, { reason }); // GUESS
+}
+
+// ---- notifications (GUESS) ------------------------------------------------------------
+export async function getNotifications(): Promise<AppNotification[]> {
+  if (USE_MOCK_SERVER) return mock.mockGetNotifications();
+  return request<AppNotification[]>('/notifications'); // GUESS
+}
+
+export async function markNotificationRead(id: string | 'all') {
+  if (USE_MOCK_SERVER) return mock.mockMarkNotificationRead(id);
+  await request(`/notifications/${id}/read`, { method: 'PATCH' }); // GUESS
+}
+
+export async function deleteNotification(id: string) {
+  if (USE_MOCK_SERVER) return mock.mockDeleteNotification(id);
+  await request(`/notifications/${id}`, { method: 'DELETE' }); // GUESS
+}
+
+export async function getUnreadCount(): Promise<number> {
+  if (USE_MOCK_SERVER) return mock.mockUnreadCount();
+  const list = await request<AppNotification[]>('/notifications'); // GUESS
+  return list.filter((n) => !n.read).length;
 }

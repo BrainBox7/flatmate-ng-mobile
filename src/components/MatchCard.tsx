@@ -1,15 +1,22 @@
-import { StyleSheet, Text, View, Pressable } from 'react-native';
-import { Colors } from '../constants/brand';
 import { Image } from 'expo-image';
-import { Match } from '../types';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Avatar } from '@/components/Avatar';
+import { Pill } from '@/components/Pill';
+import { Colors } from '@/constants/brand';
+import { naira } from '@/lib/validation';
+import type { Match } from '@/types';
 
 type Props = {
   match: Match;
   onPress: () => void;
-  note?: string; // optional line under the name, e.g. "It's a match!"
+  liked?: boolean; // is the heart filled?
+  onToggleLike?: () => void; // omit to hide the heart
 };
 
-export function MatchCard({ match, onPress, note }: Props) {
+const short = (n: number) => `₦${Math.round(n / 1000)}k`;
+
+export function MatchCard({ match, onPress, liked, onToggleLike }: Props) {
   return (
     <Pressable style={styles.card} onPress={onPress}>
       <View style={styles.photoBox}>
@@ -19,21 +26,40 @@ export function MatchCard({ match, onPress, note }: Props) {
           // No photo yet? Show the first letter on a grey box instead of an empty hole.
           <Text style={styles.initial}>{match.name.charAt(0)}</Text>
         )}
-
-        {/* EXPLAIN: position 'absolute' places this on top of the photo box, in the corner. */}
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{match.score}% Match</Text>
-        </View>
+        {onToggleLike ? (
+          // EXPLAIN: a Pressable inside a Pressable: the inner one (heart) wins the tap.
+          <Pressable style={styles.heart} onPress={onToggleLike} hitSlop={8} accessibilityLabel={liked ? 'Remove interest' : 'Show interest'}>
+            <Text style={[styles.heartText, liked && styles.heartOn]}>{liked ? '♥' : '♡'}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.body}>
+        <Text style={styles.name} numberOfLines={1}>
+          {match.name}, {match.age}
+        </Text>
+        <Pill text={match.area} />
+        <Pill text={`${short(match.budgetMin)} - ${short(match.budgetMax)}`} />
+        <View style={styles.pills}>
+          <Pill text={`${match.score}% Match`} tone="solid" />
+          {match.verified ? <Pill text="Verified" tone="green" /> : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+export function InterestRow({ match, note, onPress }: { match: Match; note?: string; onPress: () => void }) {
+  return (
+    <Pressable style={styles.row} onPress={onPress}>
+      <Avatar name={match.name} uri={match.photoUrl} size={44} />
+      <View style={styles.rowText}>
         <Text style={styles.name}>
           {match.name}, {match.age}
         </Text>
-        <Text style={styles.area}>{match.area}</Text>
-        {match.verified ? <Text style={styles.verified}>Verified</Text> : null}
-        {note ? <Text style={styles.note}>{note}</Text> : null}
+        <Text style={styles.sub}>{note ?? `${match.area} · ${naira(match.budgetMin)} - ${naira(match.budgetMax)}`}</Text>
       </View>
+      <Text style={styles.percent}>{match.score}%</Text>
     </Pressable>
   );
 }
@@ -47,27 +73,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.softBorder,
   },
-  photoBox: {
-    height: 150,
-    backgroundColor: Colors.softBorder,
+  photoBox: { height: 130, backgroundColor: Colors.softBorder, alignItems: 'center', justifyContent: 'center' },
+  photo: { width: '100%', height: '100%' },
+  initial: { fontSize: 48, fontWeight: '700', color: Colors.muted },
+  heart: {
+    position: 'absolute', // EXPLAIN: sits on top of the photo, in the corner
+    top: 8,
+    right: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  photo: { width: '100%', height: '100%' },
-  initial: { fontSize: 48, fontWeight: '700', color: Colors.muted },
-  badge: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  badgeText: { color: Colors.onPrimary, fontSize: 12, fontWeight: '600' },
-  body: { padding: 12, gap: 2 },
-  name: { fontSize: 16, fontWeight: '600', color: Colors.heading },
-  area: { fontSize: 13, color: Colors.muted },
-  verified: { fontSize: 12, fontWeight: '600', color: Colors.verified, marginTop: 2 },
-  note: { fontSize: 13, fontWeight: '600', color: Colors.primary, marginTop: 2 },
-}); 
+  heartText: { fontSize: 18, color: Colors.muted, lineHeight: 22 },
+  heartOn: { color: Colors.error },
+  body: { padding: 10, gap: 5, alignItems: 'flex-start' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  name: { fontSize: 15, fontWeight: '700', color: Colors.heading },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  rowText: { flex: 1 },
+  sub: { fontSize: 12, color: Colors.muted },
+  percent: { fontSize: 14, fontWeight: '700', color: Colors.primary },
+});

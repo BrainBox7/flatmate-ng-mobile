@@ -26,7 +26,8 @@ export default function ModeScreen() {
     session.update({ mode });
     router.push('/preferences');
   }
-return (
+
+  return (
     <Screen footer={<Button title="Continue" onPress={onContinue} disabled={!mode} />}>
       <StepHeader step={1} title="What brings you here?" subtitle="You can change this later in your profile." />
 

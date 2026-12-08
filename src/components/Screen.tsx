@@ -1,10 +1,3 @@
-// src/components/Screen.tsx
-// The outer shell of every screen. One file means every screen gets the same:
-//   - a white background (so dark mode cannot turn the page black)
-//   - safe areas (so content stays clear of the notch and the home bar)
-//   - a keyboard that pushes the form up instead of covering it
-//   - optional scrolling and an optional pinned footer (for the Next button)
-
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

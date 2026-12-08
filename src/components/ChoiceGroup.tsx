@@ -14,26 +14,26 @@ export function ChoiceGroup({ label, options, value, onChange, error }: Props) {
     return (
         <View style={styles.wrap}>
             <Text style={styles.label}>{label}</Text>
-            <View style={styles.row}>
-                {options.map((option) => {
-                    const selected = option === value;
-                    return (
-                        <Pressable
-                            key={option}
-                            onPress={() => onChange(option)}
-                            style={[styles.chip, selected && styles.chipSelected]}
-                            // Helps screen readers say "selected".
-                            accessibilityRole="button"
-                            accessibilityState={{ selected }}
-                        >
-                            <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{option}</Text>
-                        </Pressable>
-                    );
-                })}
-            </View>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-        </View>
-    );
+        <View style={styles.row}>
+            {options.map((option) => {
+            const selected = option === value;
+            return (
+                <Pressable
+                    key={option}
+                    onPress={() => onChange(option)}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                    // Helps screen readers say "selected".
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    >
+                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{option}</Text>
+                </Pressable>
+            );
+        })}
+      </View>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

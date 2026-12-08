@@ -1,8 +1,18 @@
-
 import { MOCK_OTP } from './config';
-import { ageInRange } from './options';
-import type { Interest, InterestStatus, Lifestyle, LoginResult, Match, Preferences } from '@/types';
+import { scoreMatch, type Person } from './matching';
+import type {
+  AppNotification,
+  Interest,
+  InterestLists,
+  InterestStatus,
+  Lifestyle,
+  LoginResult,
+  Match,
+  Mode,
+  Preferences,
+} from '@/types';
 
+// Fake servers should be slow like real ones, so your loading states get tested.
 const wait = (ms = 600) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 // ---- the "database" (plain variables) -------------------------------------------------
@@ -13,145 +23,161 @@ type User = {
   password: string;
   verified: boolean;
   onboarded: boolean;
+  mode?: Mode;
+  bio?: string;
   preferences?: Preferences;
   lifestyle?: Lifestyle;
 };
 
-// A demo account so you can test Login without signing up first.
+// The demo account: already finished setup, so login goes straight to Matches.
+const DEMO_LIFESTYLE: Lifestyle = {
+  bills: 'Split equally',
+  cleanliness: 'Very clean',
+  cooking: 'Few times a week',
+  kitchen: 'Wash immediately',
+  privacy: 'Balanced',
+  noise: 'Very quiet',
+  guests: 'Sometimes',
+  smoking: 'Non-smoker',
+  pets: 'Okay with pets',
+  sleep: 'Early bird',
+};
+
 const users = new Map<string, User>([
   [
     'demo@flatmate.ng',
     {
-      name: 'Demo User',
+      name: 'Tunde Adebanjo',
       email: 'demo@flatmate.ng',
       password: 'password123',
       verified: true,
       onboarded: true,
+      mode: 'seeker',
+      bio: 'Software developer who works from home two days a week. I keep things tidy and quiet, and I like to cook on weekends.',
+      preferences: {
+        area: 'Yaba',
+        budgetMin: 250000,
+        budgetMax: 400000,
+        moveIn: 'Within a month',
+        genderPref: 'Any',
+        ageRange: '25-30',
+      },
+      lifestyle: DEMO_LIFESTYLE,
     },
   ],
 ]);
 
-const SAMPLE_MATCHES: Match[] = [
+// ---- the dummy people -----------------------------------------------------------------
+// Each one is designed to show a DIFFERENT thing the engine does. The comment says what.
+
+const DEMO_PEOPLE: Person[] = [
   {
-    id: 'amaka-1',
-    name: 'Amaka',
-    age: 24,
-    score: 0, // filled in by scoreMatch() below
-    area: 'Yaba',
-    budgetMin: 250000,
-    budgetMax: 400000,
-    verified: true,
-    bio: 'Final-year student. I like a quiet flat and I cook on weekends.',
-    reasons: [],
-    lifestyle: { bills: 'Split equally', cleanliness: 'Very clean', cooking: 'Few times a week', kitchen: 'Wash immediately', privacy: 'Balanced', noise: 'Very quiet' },
+    // Almost a twin of Tunde: same area, overlapping budget, nearly identical habits.
+    id: 'amaka-1', name: 'Amaka', age: 25, gender: 'Female', mode: 'haver', work: 'Product designer',
+    area: 'Yaba', budgetMin: 250000, budgetMax: 380000, moveIn: 'Within a month', verified: true,
+    bio: 'Designer with a spare room in Yaba. Quiet, tidy, and I cook most weekends.',
+    lifestyle: { bills: 'Split equally', cleanliness: 'Very clean', cooking: 'Few times a week', kitchen: 'Wash immediately', privacy: 'Balanced', noise: 'Very quiet', guests: 'Sometimes', smoking: 'Non-smoker', pets: 'Love pets', sleep: 'Early bird' },
   },
   {
-    id: 'tunde-2',
-    name: 'Tunde',
-    age: 27,
-    score: 0, // filled in by scoreMatch() below
-    area: 'Lekki',
-    budgetMin: 400000,
-    budgetMax: 600000,
-    verified: true,
-    bio: 'Works in tech, mostly out of the house. Happy to split bills equally.',
-    reasons: [],
-    lifestyle: { bills: 'Split equally', cleanliness: 'Clean', cooking: 'Rarely', kitchen: 'Wash later', privacy: 'Very private', noise: 'Moderate' },
+    // Strong but not perfect: right area and budget, a few small habit differences.
+    id: 'chidi-2', name: 'Chidi', age: 27, gender: 'Male', mode: 'seeker', work: 'Accountant',
+    area: 'Yaba', budgetMin: 300000, budgetMax: 450000, moveIn: 'Right away', verified: true,
+    bio: 'Accountant, out most of the day. Easy going about chores as long as we share them.',
+    lifestyle: { bills: 'Split equally', cleanliness: 'Clean', cooking: 'Rarely', kitchen: 'Shared responsibility', privacy: 'Balanced', noise: 'Moderate', guests: 'Sometimes', smoking: 'Non-smoker', pets: 'Okay with pets', sleep: 'Regular hours' },
   },
   {
-    id: 'chioma-3',
-    name: 'Chioma',
-    age: 23,
-    score: 0, // filled in by scoreMatch() below
-    area: 'Surulere',
-    budgetMin: 200000,
-    budgetMax: 350000,
-    verified: false,
-    bio: 'Nurse on shifts, so I need quiet in the daytime.',
-    reasons: [],
-    lifestyle: { bills: 'Flexible', cleanliness: 'Very clean', cooking: 'Daily', kitchen: 'Shared responsibility', privacy: 'Balanced', noise: 'Very quiet' },
+    // Good habits but a different (nearby) area: shows the area score going to half.
+    id: 'ngozi-3', name: 'Ngozi', age: 25, gender: 'Female', mode: 'haver', work: 'Graphic artist',
+    area: 'Surulere', budgetMin: 220000, budgetMax: 350000, moveIn: '1 to 3 months', verified: true,
+    bio: 'Love plants and a calm home. Flexible on bills.',
+    lifestyle: { bills: 'Flexible', cleanliness: 'Clean', cooking: 'Few times a week', kitchen: 'Shared responsibility', privacy: 'Balanced', noise: 'Very quiet', guests: 'Never', smoking: 'Non-smoker', pets: 'Love pets', sleep: 'Early bird' },
   },
   {
-    id: 'ife-4',
-    name: 'Ife',
-    age: 26,
-    score: 0, // filled in by scoreMatch() below
-    area: 'Ikeja',
-    budgetMin: 300000,
-    budgetMax: 450000,
-    verified: false,
-    reasons: [],
-    lifestyle: { bills: 'Split equally', cleanliness: 'Average', cooking: 'Few times a week', kitchen: 'Wash later', privacy: 'Social / Open', noise: 'I don’t mind noise' },
-  },
-  {
-    id: 'seyi-5',
-    name: 'Seyi',
-    age: 29,
-    score: 0, // filled in by scoreMatch() below
-    area: 'Ajah',
-    budgetMin: 350000,
-    budgetMax: 500000,
-    verified: true,
+    // Lifestyle is a great fit, but the budget does not overlap and Lekki is far from Yaba.
+    id: 'seyi-4', name: 'Seyi', age: 29, gender: 'Male', mode: 'haver', work: 'Banker',
+    area: 'Lekki', budgetMin: 450000, budgetMax: 600000, moveIn: 'Within a month', verified: true,
     bio: 'Early riser. Gym, work, sleep. I keep the kitchen spotless.',
-    reasons: [],
-    lifestyle: { bills: 'Split equally', cleanliness: 'Very clean', cooking: 'Rarely', kitchen: 'Wash immediately', privacy: 'Very private', noise: 'Moderate' },
+    lifestyle: { bills: 'Split equally', cleanliness: 'Very clean', cooking: 'Rarely', kitchen: 'Wash immediately', privacy: 'Very private', noise: 'Moderate', guests: 'Sometimes', smoking: 'Non-smoker', pets: 'No pets please', sleep: 'Early bird' },
   },
   {
-    id: 'ngozi-6',
-    name: 'Ngozi',
-    age: 25,
-    score: 0, // filled in by scoreMatch() below
-    area: 'Yaba',
-    budgetMin: 220000,
-    budgetMax: 320000,
-    verified: true,
-    bio: 'Designer. Love plants and a calm home.',
-    reasons: [],
-    lifestyle: { bills: 'Flexible', cleanliness: 'Clean', cooking: 'Few times a week', kitchen: 'Shared responsibility', privacy: 'Balanced', noise: 'Very quiet' },
+    // Middle of the table: close-ish budget, a different area, and a much more social lifestyle.
+    id: 'ife-5', name: 'Ife', age: 26, gender: 'Female', mode: 'seeker', work: 'Event planner',
+    area: 'Ikeja', budgetMin: 300000, budgetMax: 450000, moveIn: '1 to 3 months', verified: false,
+    lifestyle: { bills: 'Split equally', cleanliness: 'Average', cooking: 'Few times a week', kitchen: 'Wash later', privacy: 'Social / Open', noise: 'I don’t mind noise', guests: 'Often', smoking: 'Smokes outside only', pets: 'Love pets', sleep: 'Night owl' },
+  },
+  {
+    // THE TRAP: same area, same budget, so a simple app would rank him top. But he smokes,
+    // is a night owl and hosts guests often. The engine caps him at 60 and says why.
+    id: 'bola-6', name: 'Bola', age: 28, gender: 'Male', mode: 'haver', work: 'Sound engineer',
+    area: 'Yaba', budgetMin: 250000, budgetMax: 400000, moveIn: 'Right away', verified: true,
+    bio: 'Music person. Studio nights, lots of friends over.',
+    lifestyle: { bills: 'I pay more', cleanliness: 'Relaxed', cooking: 'Rarely', kitchen: 'Wash later', privacy: 'Social / Open', noise: 'I don’t mind noise', guests: 'Often', smoking: 'Smoker', pets: 'No pets please', sleep: 'Night owl' },
+  },
+  {
+    // The low end: too far, too expensive, and older than the user's age range. Her habits are
+    // average, so the score is low because of the BASICS, not because she is a bad flatmate.
+    id: 'kemi-7', name: 'Kemi', age: 33, gender: 'Female', mode: 'haver', work: 'Event caterer',
+    area: 'Ajah', budgetMin: 420000, budgetMax: 600000, moveIn: 'Not sure yet', verified: false,
+    bio: 'Calm home, big family dinners on Sundays.',
+    lifestyle: { bills: 'Split equally', cleanliness: 'Average', cooking: 'Few times a week', kitchen: 'Shared responsibility', privacy: 'Balanced', noise: 'Moderate', guests: 'Sometimes', smoking: 'Non-smoker', pets: 'Okay with pets', sleep: 'Regular hours' },
+  },
+  {
+    // A near-miss: perfect habits, but age 24 is one year below the 25-30 range.
+    id: 'zainab-8', name: 'Zainab', age: 24, gender: 'Female', mode: 'haver', work: 'Medical student',
+    area: 'Maryland', budgetMin: 200000, budgetMax: 320000, moveIn: 'Within a month', verified: true,
+    bio: 'Student. Library by day, quiet by night.',
+    lifestyle: { bills: 'Split equally', cleanliness: 'Very clean', cooking: 'Daily', kitchen: 'Wash immediately', privacy: 'Very private', noise: 'Very quiet', guests: 'Never', smoking: 'Non-smoker', pets: 'Okay with pets', sleep: 'Early bird' },
   },
 ];
 
-// Who the current user has shown interest in: matchId -> status.
-const interests = new Map<string, InterestStatus>();
+// People who already like the user (shown in "Interested in me"). If the user likes one
+// of them back, it becomes a mutual match.
+const INBOUND = new Set(['amaka-1', 'chidi-2', 'bola-6']);
 
-// ---- scoring --------------------------------------------------------------------------
+// ---- per-user state: interests, blocks, notifications ---------------------------------
 
+type UserState = {
+  interests: Map<string, InterestStatus>;
+  blocked: Set<string>;
+  notifications: AppNotification[];
+};
 
-function scoreMatch(match: Match, prefs?: Preferences, lifestyle?: Lifestyle) {
-  let score = 50;
-  const reasons: string[] = [];
+const states = new Map<string, UserState>();
 
-  if (prefs) {
-    if (match.area === prefs.area) {
-      score += 15;
-      reasons.push(`Both want ${prefs.area}`);
-    }
-
-    if (Math.max(match.budgetMin, prefs.budgetMin) <= Math.min(match.budgetMax, prefs.budgetMax)) {
-      score += 15;
-      reasons.push('Your budgets overlap');
-    }
-    if (prefs.ageRange && ageInRange(match.age, prefs.ageRange)) {
-      score += 5;
-      reasons.push(`In your preferred age range (${prefs.ageRange})`);
-    }
+function stateFor(email: string): UserState {
+  let state = states.get(email);
+  if (!state) {
+    state = {
+      interests: new Map(),
+      blocked: new Set(),
+      notifications: [
+        { id: 'n1', kind: 'interest', title: 'Amaka is interested in you', body: 'She liked your profile. Open it to see how well you match.', day: 'Today', time: '9:41 AM', read: false, matchId: 'amaka-1' },
+        { id: 'n2', kind: 'interest', title: 'Chidi is interested in you', body: 'Check his profile and say yes back.', day: 'Today', time: '8:05 AM', read: false, matchId: 'chidi-2' },
+        { id: 'n3', kind: 'verified', title: 'Your identity is verified', body: 'People can now see the Verified badge on your profile.', day: 'Yesterday', time: '4:20 PM', read: true },
+        { id: 'n4', kind: 'tip', title: 'Add a bio to get more interest', body: 'Profiles with a short intro get noticed more.', day: 'Yesterday', time: '10:12 AM', read: true },
+        { id: 'n5', kind: 'interest', title: 'Bola is interested in you', body: 'He liked your profile.', day: 'Earlier', time: 'Mon', read: true, matchId: 'bola-6' },
+      ],
+    };
+    states.set(email, state);
   }
-  if (lifestyle) {
-    // Compare answer by answer, using the same keys on both sides.
-    for (const [key, mine] of Object.entries(lifestyle)) {
-      if (match.lifestyle[key] === mine) {
-        score += 3;
-        reasons.push(`Both: ${mine}`);
-      }
-    }
-  }
-  if (match.verified) reasons.push('Verified profile');
-
-  return { ...match, score: Math.min(score, 99), reasons };
+  return state;
 }
 
 // The "logged-in user" for this fake server. A real server reads this from the token.
 let currentEmail = 'demo@flatmate.ng';
+
+function currentUser(): User | undefined {
+  return users.get(currentEmail);
+}
+
+// Everyone this user can see, scored against them, best first. Blocked people are removed.
+function scoredPeople(): Match[] {
+  const user = currentUser();
+  const blocked = stateFor(currentEmail).blocked;
+  return DEMO_PEOPLE.filter((p) => !blocked.has(p.id))
+    .map((p) => scoreMatch(p, { preferences: user?.preferences, lifestyle: user?.lifestyle }))
+    .sort((a, b) => b.score - a.score);
+}
 
 // ---- the endpoints (one function each) ------------------------------------------------
 
@@ -194,6 +220,10 @@ export async function mockLogin(email: string, password: string): Promise<LoginR
     name: user.name,
     email: user.email,
     onboarded: user.onboarded,
+    // Finished users get their saved answers back so Profile is not empty.
+    ...(user.onboarded
+      ? { mode: user.mode, preferences: user.preferences, lifestyle: user.lifestyle, bio: user.bio }
+      : {}),
   };
 }
 
@@ -209,43 +239,84 @@ export async function mockSaveLifestyle(answers: Lifestyle) {
   if (user) user.lifestyle = answers;
 }
 
-export async function mockSaveProfile(_input: { photos: string[]; bio: string }) {
+export async function mockSaveProfile(input: { photos: string[]; bio: string }) {
   await wait(700);
   const user = users.get(currentEmail);
-  if (user) user.onboarded = true;
+  if (user) {
+    user.onboarded = true;
+    user.bio = input.bio;
+  }
 }
 
 export async function mockGetMatches(): Promise<Match[]> {
   await wait();
-  const user = users.get(currentEmail);
-  return SAMPLE_MATCHES.map((m) => scoreMatch(m, user?.preferences, user?.lifestyle)).sort(
-    (a, b) => b.score - a.score,
-  );
+  return scoredPeople();
 }
 
 export async function mockGetMatch(id: string): Promise<Match> {
-  const all = await mockGetMatches();
-  const found = all.find((m) => m.id === id);
+  await wait(300);
+  const found = scoredPeople().find((m) => m.id === id);
   if (!found) throw new Error('Match not found.');
   return found;
 }
 
-// "Mutual" = the other person is interested too. Faked: people scoring 80+ always are.
+// "Mutual" = the other person is interested too (see INBOUND above).
 export async function mockShowInterest(id: string): Promise<InterestStatus> {
-  const match = await mockGetMatch(id);
-  const status: InterestStatus = match.score >= 80 ? 'mutual' : 'waiting';
-  interests.set(id, status);
+  await wait(400);
+  const status: InterestStatus = INBOUND.has(id) ? 'mutual' : 'waiting';
+  stateFor(currentEmail).interests.set(id, status);
   return status;
 }
 
-export async function mockGetInterests(): Promise<Interest[]> {
+export async function mockCancelInterest(id: string) {
+  await wait(300);
+  stateFor(currentEmail).interests.delete(id);
+}
+
+export async function mockGetInterests(): Promise<InterestLists> {
   await wait(400);
-  const all = await mockGetMatches();
-  return all
-    .filter((m) => interests.has(m.id))
-    .map((m) => ({ match: m, status: interests.get(m.id) as InterestStatus }));
+  const state = stateFor(currentEmail);
+  const people = scoredPeople();
+  const mine: Interest[] = people
+    .filter((m) => state.interests.has(m.id))
+    .map((m) => ({ match: m, status: state.interests.get(m.id) as InterestStatus }));
+  const inbound: Interest[] = people
+    .filter((m) => INBOUND.has(m.id))
+    .map((m) => ({ match: m, status: state.interests.has(m.id) ? 'mutual' : 'waiting' }));
+  return { mine, inbound };
 }
 
 export async function mockGetInterestStatus(id: string): Promise<InterestStatus | null> {
-  return interests.get(id) ?? null;
+  return stateFor(currentEmail).interests.get(id) ?? null;
+}
+
+export async function mockBlockUser(id: string) {
+  await wait(400);
+  const state = stateFor(currentEmail);
+  state.blocked.add(id);
+  state.interests.delete(id);
+}
+
+export async function mockReportUser(_id: string, _reason: string) {
+  await wait(400);
+  // A real server stores the report for the moderators to review.
+}
+
+export async function mockGetNotifications(): Promise<AppNotification[]> {
+  await wait(300);
+  return [...stateFor(currentEmail).notifications];
+}
+
+export async function mockMarkNotificationRead(id: string | 'all') {
+  const list = stateFor(currentEmail).notifications;
+  for (const n of list) if (id === 'all' || n.id === id) n.read = true;
+}
+
+export async function mockDeleteNotification(id: string) {
+  const state = stateFor(currentEmail);
+  state.notifications = state.notifications.filter((n) => n.id !== id);
+}
+
+export async function mockUnreadCount(): Promise<number> {
+  return stateFor(currentEmail).notifications.filter((n) => !n.read).length;
 }
