@@ -74,7 +74,7 @@ export default function VerificationScreen() {
 
   return (
     <Screen footer={<Button title="Verify" onPress={() => onVerify(code)} disabled={code.length !== CODE_LENGTH} loading={busy} />}>
-      <StepHeader title="Check your email" subtitle={`We sent a 6-digit code to ${email || 'your email'}.`} />
+      <StepHeader title="Check your email" subtitle={`Check ${email || 'your email'} for a 6-digit code, or tap the confirmation link in the email.`} />
 
       {/* EXPLAIN: the six boxes are just decoration. One hidden TextInput holds the real
           text, and the boxes draw its characters. That gives paste support and a number pad

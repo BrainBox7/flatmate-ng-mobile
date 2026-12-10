@@ -26,7 +26,7 @@ export async function getMyProfile(): Promise<Profile> {
   fail(error); return data as Profile;
 }
 export async function signUp(input: { name: string; email: string; password: string }) {
-  const { error } = await supabase.auth.signUp({ email: input.email.trim().toLowerCase(), password: input.password, options: { data: { full_name: input.name.trim() } } });
+  const { error } = await supabase.auth.signUp({ email: input.email.trim().toLowerCase(), password: input.password, options: { data: { full_name: input.name.trim() }, emailRedirectTo: 'flatmatemobile://auth/callback' } });
   fail(error);
 }
 export async function verifyCode(email: string, code: string): Promise<string> {
