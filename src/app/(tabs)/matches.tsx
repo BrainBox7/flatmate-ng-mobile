@@ -13,6 +13,12 @@ import { cancelInterest, getInterests, getMatches, getUnreadCount, showInterest 
 import { LAGOS_AREAS, PET_FILTERS, SORT_OPTIONS, type SortOption } from '@/lib/options';
 import { useSession } from '@/lib/session';
 import type { Match } from '@/types';
+import { Image } from 'expo-image';
+
+<Image
+  source={require('../../../assets/images/icons/heart.svg')}
+  style={{ width: 24, height: 24 }}
+/>
 
 export default function MatchesScreen() {
   const router = useRouter();

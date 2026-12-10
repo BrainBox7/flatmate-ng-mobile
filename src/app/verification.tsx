@@ -17,7 +17,7 @@ export default function VerificationScreen() {
   const router = useRouter();
   const session = useSession();
 
-  // EXPLAIN: signup.tsx sent { email } with router.push. useLocalSearchParams reads it back.
+  
   const { email = '' } = useLocalSearchParams<{ email?: string }>();
 
   const [code, setCode] = useState('');
@@ -25,8 +25,7 @@ export default function VerificationScreen() {
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
 
-  // EXPLAIN: a ref points at a real element so we can tell it what to do (here: focus).
-  // ComponentRef<typeof TextInput> means "whatever a TextInput element gives you".
+  
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   // Count down once per second so "Resend" unlocks after 30 seconds.
@@ -77,9 +76,7 @@ export default function VerificationScreen() {
     <Screen footer={<Button title="Verify" onPress={() => onVerify(code)} disabled={code.length !== CODE_LENGTH} loading={busy} />}>
       <StepHeader title="Check your email" subtitle={`We sent a 6-digit code to ${email || 'your email'}.`} />
 
-      {/* EXPLAIN: the six boxes are just decoration. One hidden TextInput holds the real
-          text, and the boxes draw its characters. That gives paste support and a number pad
-          for free. Tapping the boxes focuses the hidden input. */}
+      
       <Pressable style={styles.boxes} onPress={() => inputRef.current?.focus()}>
         {Array.from({ length: CODE_LENGTH }).map((_, i) => (
           <View key={i} style={[styles.box, i === code.length && styles.boxActive, error ? styles.boxError : null]}>
