@@ -9,7 +9,6 @@ import { TextField } from '@/components/TextField';
 import { Colors } from '@/constants/brand';
 import { login } from '@/lib/api';
 import { resetTo } from '@/lib/navigation';
-import { USE_MOCK_SERVER } from '@/lib/config';
 import { useSession } from '@/lib/session';
 import { emailProblem } from '@/lib/validation';
 
@@ -78,10 +77,6 @@ export default function LoginScreen() {
       <Pressable onPress={() => router.replace('/signup')}>
         <Text style={styles.link}>New here? Create an account</Text>
       </Pressable>
-
-      {USE_MOCK_SERVER ? (
-        <Text style={styles.devHint}>Testing: demo@flatmate.ng / password123</Text>
-      ) : null}
     </Screen>
   );
 }
@@ -89,6 +84,5 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   error: { color: Colors.error, fontSize: 14 },
   link: { color: Colors.accent, textAlign: 'center', fontSize: 15 },
-  devHint: { color: Colors.muted, textAlign: 'center', fontSize: 12, marginTop: 16 },
 });
 
