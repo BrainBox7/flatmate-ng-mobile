@@ -53,7 +53,7 @@ export async function login(email: string, password: string): Promise<LoginResul
 export async function savePreferences(prefs: Preferences, mode?: Mode | null) {
   const user = await currentUser();
   const { error } = await supabase.from('profiles').upsert({
-    id: user.id, email: user.email, full_name: String(user.user_metadata?.full_name || ''),
+    id: user.id, full_name: String(user.user_metadata?.full_name || ''),
     mode: mode || null, area: prefs.area, budget_min: prefs.budgetMin, budget_max: prefs.budgetMax,
     move_in: prefs.moveIn, gender_pref: prefs.genderPref, age_range: prefs.ageRange, updated_at: new Date().toISOString(),
   }, { onConflict: 'id' }); fail(error);
@@ -87,11 +87,11 @@ export async function getMatches(): Promise<Match[]> {
   const user = await currentUser();
   const [meResult, blockResult, peopleResult] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-    supabase.from('blocks').select('blocked_profile_id').eq('user_id', user.id),
+    supabase.from('blocks').select('user_id,blocked_profile_id').or(`user_id.eq.${user.id},blocked_profile_id.eq.${user.id}`),
     supabase.from('profiles').select('*').eq('onboarded', true).neq('id', user.id),
   ]);
   fail(meResult.error); fail(blockResult.error); fail(peopleResult.error);
-  const hidden = new Set((blockResult.data ?? []).map((b: any) => b.blocked_profile_id));
+  const hidden = new Set((blockResult.data ?? []).map((b: any) => b.user_id === user.id ? b.blocked_profile_id : b.user_id));
   const p = meResult.data;
   const preferences: Preferences | null = p?.area ? { area: p.area, budgetMin: Number(p.budget_min || 0), budgetMax: Number(p.budget_max || 0), moveIn: p.move_in || '', genderPref: p.gender_pref || 'Any', ageRange: p.age_range || '' } : null;
   return (peopleResult.data ?? []).filter((row: any) => !hidden.has(row.id)).map((row: any) =>
