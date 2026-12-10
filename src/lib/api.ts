@@ -74,7 +74,7 @@ export async function saveProfile(input: { photos: string[]; bio: string; age?: 
     urls.push(supabase.storage.from(PROFILE_PHOTO_BUCKET).getPublicUrl(path).data.publicUrl);
   }
   const { error } = await supabase.from('profiles').upsert({
-    id: user.id, email: user.email, full_name: String(user.user_metadata?.full_name || ''),
+    id: user.id, full_name: String(user.user_metadata?.full_name || ''),
     photos: urls, bio: input.bio.trim(), ...(input.age ? { age: input.age } : {}), ...(input.gender ? { gender: input.gender } : {}), onboarded: true, verified: Boolean(user.email_confirmed_at), updated_at: new Date().toISOString(),
   }, { onConflict: 'id' }); fail(error);
 }
