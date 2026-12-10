@@ -100,11 +100,15 @@ export async function getMatches(): Promise<Match[]> {
 }
 export async function getMatch(id: string): Promise<Match> {
   const user = await currentUser();
-  const [personResult, ownResult] = await Promise.all([
+  const [personResult, ownResult, blockResult] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', id).single(),
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+    supabase.from('blocks').select('user_id,blocked_profile_id').or(`user_id.eq.${user.id},blocked_profile_id.eq.${user.id}`),
   ]);
-  fail(personResult.error); fail(ownResult.error);
+  fail(personResult.error); fail(ownResult.error); fail(blockResult.error);
+  if ((blockResult.data ?? []).some((b: any) => b.user_id === id || b.blocked_profile_id === id)) {
+    throw new Error('This profile is no longer available.');
+  }
   const p = ownResult.data;
   const preferences: Preferences | null = p?.area ? { area: p.area, budgetMin: Number(p.budget_min || 0), budgetMax: Number(p.budget_max || 0), moveIn: p.move_in || '', genderPref: p.gender_pref || 'Any', ageRange: p.age_range || '' } : null;
   return scoreMatch(mapProfile(personResult.data) as Person, { preferences, lifestyle: (p?.lifestyle ?? {}) as Lifestyle });
@@ -122,8 +126,13 @@ export async function getInterests(): Promise<InterestLists> {
     supabase.from('interests').select('user_id').eq('target_profile_id', user.id),
   ]);
   fail(mineResult.error); fail(inboundResult.error);
-  const mineIds = (mineResult.data ?? []).map((r: any) => r.target_profile_id);
-  const inboundIds = (inboundResult.data ?? []).map((r: any) => r.user_id);
+  const [blockResult] = await Promise.all([
+    supabase.from('blocks').select('user_id,blocked_profile_id').or(`user_id.eq.${user.id},blocked_profile_id.eq.${user.id}`),
+  ]);
+  fail(blockResult.error);
+  const blockedIds = new Set((blockResult.data ?? []).map((b: any) => b.user_id === user.id ? b.blocked_profile_id : b.user_id));
+  const mineIds = (mineResult.data ?? []).map((r: any) => r.target_profile_id).filter((id: string) => !blockedIds.has(id));
+  const inboundIds = (inboundResult.data ?? []).map((r: any) => r.user_id).filter((id: string) => !blockedIds.has(id));
   const [minePeople, inboundPeople] = await Promise.all([getPeople(mineIds), getPeople(inboundIds)]);
   const mineSet = new Set(mineIds), inboundSet = new Set(inboundIds);
   return {
