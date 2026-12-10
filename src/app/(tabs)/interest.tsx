@@ -1,6 +1,3 @@
-// src/app/(tabs)/interest.tsx  ->  URL "/interest"
-// People the user showed interest in, and whether they are interested back ("mutual").
-
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +8,12 @@ import { Segmented } from '@/components/Segmented';
 import { Colors } from '@/constants/brand';
 import { getInterests } from '@/lib/api';
 import type { InterestLists } from '@/types';
+import { Image } from 'expo-image';
+
+<Image
+  source={require('../../../assets/images/icons/heart.svg')}
+  style={{ width: 24, height: 24 }}
+/>
 
 const TABS = ['My Interests', 'Interested in me'] as const;
 

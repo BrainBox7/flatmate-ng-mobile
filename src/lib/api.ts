@@ -11,16 +11,29 @@ import type {
 import { API_URL, MOCK_USER_ID, USE_MOCK_SERVER } from './config';
 import * as mock from './mockServer';
 
+let authToken: string | null = null;
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
+// When the server says 401 (token missing or expired), session.tsx logs the user out.
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      'x-mock-user-id': MOCK_USER_ID, // who we are (the "table number")
+      // GUESS: ask the backend team whether real login uses "Authorization: Bearer <token>".
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : { 'x-mock-user-id': MOCK_USER_ID }),
       ...options.headers,
     },
   });
 
+  if (response.status === 401 && authToken) onUnauthorized?.();
   if (!response.ok) {
     throw new Error(`Server answered ${response.status} for ${path}`);
   }

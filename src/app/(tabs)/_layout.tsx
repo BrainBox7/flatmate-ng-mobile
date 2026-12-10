@@ -1,9 +1,8 @@
-
-
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { Text, type ColorValue } from 'react-native';
 
 import { Colors } from '@/constants/brand';
+import { useSession } from '@/lib/session';
 
 const icon = (glyph: string) =>
   function TabIcon({ color }: { color: ColorValue }) {
@@ -11,6 +10,12 @@ const icon = (glyph: string) =>
   };
 
 export default function TabsLayout() {
+  const session = useSession();
+
+  // ROUTE GUARD: no token = not logged in = no tabs.
+  if (!session.ready) return null; // still reading the saved login
+  if (!session.token) return <Redirect href="/" />;
+
   return (
        <Tabs
       screenOptions={{

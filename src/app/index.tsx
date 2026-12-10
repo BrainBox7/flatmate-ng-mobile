@@ -1,9 +1,10 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { Colors } from '@/constants/brand';
+import { useSession } from '@/lib/session';
 import { useState } from 'react';
 
 const SLIDES = [
@@ -14,9 +15,15 @@ const SLIDES = [
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const session = useSession();
   const [step, setStep] = useState(0);
   const slide = SLIDES[step];
   const last = step === SLIDES.length - 1;
+
+  // STAY LOGGED IN: wait until the saved login has been read, so the slides do not flash.
+  if (!session.ready) return <View style={{ flex: 1, backgroundColor: Colors.background }} />;
+  // Saved login found: skip the slides.
+  if (session.token) return <Redirect href={session.onboarded ? '/matches' : '/mode'} />;
 
   return (
      <Screen
