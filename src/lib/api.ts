@@ -62,7 +62,7 @@ export async function saveLifestyle(answers: Lifestyle) {
   const user = await currentUser();
   const { error } = await supabase.from('profiles').update({ lifestyle: answers, updated_at: new Date().toISOString() }).eq('id', user.id); fail(error);
 }
-export async function saveProfile(input: { photos: string[]; bio: string }) {
+export async function saveProfile(input: { photos: string[]; bio: string; age?: number; gender?: string }) {
   const user = await currentUser(); const urls: string[] = [];
   for (let i = 0; i < input.photos.length; i++) {
     const uri = input.photos[i];
@@ -75,7 +75,7 @@ export async function saveProfile(input: { photos: string[]; bio: string }) {
   }
   const { error } = await supabase.from('profiles').upsert({
     id: user.id, email: user.email, full_name: String(user.user_metadata?.full_name || ''),
-    photos: urls, bio: input.bio.trim(), onboarded: true, verified: Boolean(user.email_confirmed_at), updated_at: new Date().toISOString(),
+    photos: urls, bio: input.bio.trim(), age: input.age ?? null, gender: input.gender ?? null, onboarded: true, verified: Boolean(user.email_confirmed_at), updated_at: new Date().toISOString(),
   }, { onConflict: 'id' }); fail(error);
 }
 async function getPeople(ids: string[]): Promise<Match[]> {
