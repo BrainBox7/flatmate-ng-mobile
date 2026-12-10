@@ -12,7 +12,7 @@ async function currentUser() {
 function mapProfile(row: any): Match {
   return {
     id: row.id, name: row.full_name || 'FlatMate member', age: Number(row.age ?? 0),
-    gender: row.gender === 'Male' || row.gender === 'Female' || row.gender === 'Other' ? row.gender : 'Other',
+    gender: ['Male', 'Female', 'Other', 'Prefer not to say'].includes(row.gender) ? row.gender : 'Other',
     mode: row.mode === 'haver' ? 'haver' : 'seeker', work: row.work || 'Not shared',
     score: 50, area: row.area || 'Not specified', budgetMin: Number(row.budget_min ?? 0),
     budgetMax: Number(row.budget_max ?? 0), moveIn: row.move_in || 'Flexible',
@@ -47,7 +47,7 @@ export async function login(email: string, password: string): Promise<LoginResul
     email: data.user.email || email, onboarded: Boolean(p?.onboarded),
     ...(p?.mode ? { mode: p.mode as Mode } : {}),
     ...(p?.area ? { preferences: { area: p.area, budgetMin: Number(p.budget_min || 0), budgetMax: Number(p.budget_max || 0), moveIn: p.move_in || '', genderPref: p.gender_pref || 'Any', ageRange: p.age_range || '' } } : {}),
-    ...(p?.lifestyle ? { lifestyle: p.lifestyle as Lifestyle } : {}), ...(p?.bio ? { bio: p.bio } : {}),
+    ...(p?.lifestyle ? { lifestyle: p.lifestyle as Lifestyle } : {}), ...(p?.bio ? { bio: p.bio } : {}), ...(p?.photos ? { photos: p.photos as string[] } : {}),
   };
 }
 export async function savePreferences(prefs: Preferences, mode?: Mode | null) {
@@ -75,7 +75,7 @@ export async function saveProfile(input: { photos: string[]; bio: string; age?: 
   }
   const { error } = await supabase.from('profiles').upsert({
     id: user.id, email: user.email, full_name: String(user.user_metadata?.full_name || ''),
-    photos: urls, bio: input.bio.trim(), age: input.age ?? null, gender: input.gender ?? null, onboarded: true, verified: Boolean(user.email_confirmed_at), updated_at: new Date().toISOString(),
+    photos: urls, bio: input.bio.trim(), ...(input.age ? { age: input.age } : {}), ...(input.gender ? { gender: input.gender } : {}), onboarded: true, verified: Boolean(user.email_confirmed_at), updated_at: new Date().toISOString(),
   }, { onConflict: 'id' }); fail(error);
 }
 async function getPeople(ids: string[]): Promise<Match[]> {

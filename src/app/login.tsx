@@ -42,6 +42,7 @@ export default function LoginScreen() {
         ...(result.preferences ? { preferences: result.preferences } : {}),
         ...(result.lifestyle ? { lifestyle: result.lifestyle } : {}),
         ...(result.bio ? { bio: result.bio } : {}),
+        photos: result.photos ?? [],
       });
 
       resetTo(router, result.onboarded ? '/matches' : '/mode');

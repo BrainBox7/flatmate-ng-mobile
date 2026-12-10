@@ -55,6 +55,10 @@ export default function AboutScreen() {
   }
 
   async function onFinish() {
+    if (age && (Number(age) < 18 || Number(age) > 100)) {
+      setError('Enter an age between 18 and 100, or leave it blank.');
+      return;
+    }
     if (photos.length === 0) {
       setError('Add at least one photo so people can see you.');
       return;
